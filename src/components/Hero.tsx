@@ -14,7 +14,7 @@ export function Hero() {
         <div className="hero__copy">
           <p className="eyebrow">
             <span className="eyebrow__mark" aria-hidden="true" />
-            Unir PDF · gratis
+            Suite PDF · gratis
           </p>
           <h1 id="hero-title">
             Junta tus PDFs

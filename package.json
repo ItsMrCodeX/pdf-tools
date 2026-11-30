@@ -1,8 +1,8 @@
 {
-  "name": "fajo",
+  "name": "zeropdf",
   "private": true,
   "version": "0.1.0",
-  "description": "Un combinador de PDF sencillo y sin ruido.",
+  "description": "Herramientas PDF gratis, sin cuentas y directas al grano.",
   "type": "module",
   "scripts": {
     "dev": "vite",

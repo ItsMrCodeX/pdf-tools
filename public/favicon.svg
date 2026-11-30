@@ -2,5 +2,5 @@
   <rect width="32" height="32" rx="8" fill="#f5f0e7"/>
   <rect x="5.5" y="9" width="15" height="18" rx="2.6" transform="rotate(-7 12 18)" fill="#191a17" opacity=".16"/>
   <rect x="11" y="5" width="16" height="20" rx="2.8" fill="#c24120"/>
-  <path d="M14.8 11.5h8.4M14.8 15.5h8.4M14.8 19.5h5.2" stroke="#fffdf9" stroke-width="1.7" stroke-linecap="round"/>
+  <ellipse cx="19" cy="15" rx="3.7" ry="5.2" stroke="#fffdf9" stroke-width="2" fill="none"/>
 </svg>

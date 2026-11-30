@@ -18,11 +18,13 @@ export function LogoMark({ className = '' }: { className?: string }) {
         opacity=".16"
       />
       <rect x="10.5" y="4.5" width="17.5" height="21.5" rx="2.8" fill="#c24120" />
-      <path
-        d="M14.5 11h9.5M14.5 15.2h9.5M14.5 19.4h6"
+      <ellipse
+        cx="19.25"
+        cy="15.25"
+        rx="4.15"
+        ry="5.9"
         stroke="#fffdf9"
-        strokeWidth="1.7"
-        strokeLinecap="round"
+        strokeWidth="2.1"
       />
     </svg>
   )
@@ -30,7 +32,7 @@ export function LogoMark({ className = '' }: { className?: string }) {
 
 export function Brand({
   className = '',
-  label = 'fajo, volver al inicio',
+  label = 'ZeroPDF, volver al inicio',
 }: {
   className?: string
   label?: string
@@ -39,7 +41,7 @@ export function Brand({
     <a className={`brand ${className}`.trim()} href="#top" aria-label={label}>
       <LogoMark className="brand__mark" />
       <span className="brand__word">
-        fajo<span className="brand__dot">.</span>
+        Zero<span className="brand__suffix">PDF</span>
       </span>
     </a>
   )

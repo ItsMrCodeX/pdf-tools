@@ -34,7 +34,6 @@
 html {
   scroll-behavior: smooth;
   scroll-padding-top: 92px;
-  scrollbar-gutter: stable;
   overflow-x: clip;
 }
 
@@ -184,13 +183,14 @@ p {
 }
 
 .brand__word {
-  font-size: 22px;
+  font-size: 21px;
   font-weight: 600;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.04em;
   line-height: 1;
+  white-space: nowrap;
 }
 
-.brand__dot {
+.brand__suffix {
   color: var(--accent);
 }
 
@@ -1698,6 +1698,12 @@ details[open] .faq__plus::after {
 }
 
 /* Responsive */
+
+@media (min-width: 760px) {
+  html {
+    scrollbar-gutter: stable;
+  }
+}
 
 @media (max-width: 900px) {
   .faq__panel {

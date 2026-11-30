@@ -17,7 +17,7 @@ export function Footer() {
         </nav>
       </div>
       <div className="container footer__bottom">
-        <span>© {YEAR} fajo</span>
+        <span>© {YEAR} ZeroPDF</span>
         <span>Un proyecto pequeño para un problema muy concreto.</span>
       </div>
     </footer>

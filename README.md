@@ -1,8 +1,8 @@
-# fajo
+# ZeroPDF
 
-Un combinador de PDF sencillo y sin ruido. Arrastra tus archivos, ponlos en orden y descarga un único documento.
+Herramientas para PDF, gratis y sin cuentas. La primera pieza une documentos: ordena los archivos, quita las páginas que sobren y descarga un único PDF.
 
-Es la primera pieza de una caja de herramientas más grande. De momento, solo hace una cosa: unir PDF.
+De momento solo hace eso, unir. El resto de la suite irá llegando.
 
 ## Qué hace
 

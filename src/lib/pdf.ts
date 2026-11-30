@@ -190,8 +190,8 @@ export async function mergePdfs(
     await new Promise((resolve) => setTimeout(resolve, 0))
   }
 
-  output.setProducer('fajo')
-  output.setCreator('fajo · unir PDF')
+  output.setProducer('ZeroPDF')
+  output.setCreator('ZeroPDF · unir PDF')
 
   const bytes = await output.save()
   return {
