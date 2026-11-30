@@ -1,3 +1,4 @@
+import { TOOLS } from '../lib/catalog'
 import { Brand } from './Brand'
 
 const YEAR = new Date().getFullYear()
@@ -11,9 +12,11 @@ export function Footer() {
           <p>Para papeles que no deberían darte trabajo.</p>
         </div>
         <nav className="footer__nav" aria-label="Pie de página">
-          <a href="#herramienta">Unir PDF</a>
-          <a href="#como-funciona">Cómo funciona</a>
-          <a href="#preguntas">Preguntas</a>
+          {TOOLS.map((tool) => (
+            <a key={tool.id} href={tool.path}>
+              {tool.title}
+            </a>
+          ))}
         </nav>
       </div>
       <div className="container footer__bottom">

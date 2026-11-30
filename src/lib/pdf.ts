@@ -1,5 +1,11 @@
 import type { PDFDocumentProxy } from 'pdfjs-dist'
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
+import {
+  A4_HEIGHT,
+  A4_WIDTH,
+  IMAGE_MARGIN,
+  isPngFile,
+} from './files'
 
 export type MergeSource = {
   file: File
@@ -20,6 +26,18 @@ export class MergeInputError extends Error {
   constructor(fileName: string, reason: string) {
     super(reason)
     this.name = 'MergeInputError'
+    this.fileName = fileName
+    this.reason = reason
+  }
+}
+
+export class ImageInputError extends Error {
+  readonly fileName: string
+  readonly reason: string
+
+  constructor(fileName: string, reason: string) {
+    super(`No se pudo leer «${fileName}». ${reason}`)
+    this.name = 'ImageInputError'
     this.fileName = fileName
     this.reason = reason
   }
@@ -66,7 +84,7 @@ export async function readPdfInfo(file: File): Promise<number> {
     return opened.doc.numPages
   } catch (error) {
     if (error instanceof PdfReadError) throw error
-    throw describeReadFailure(error)
+    throw new PdfReadError(pdfReadErrorMessage(error))
   } finally {
     await task?.destroy().catch(() => undefined)
   }
@@ -200,21 +218,116 @@ export async function mergePdfs(
   }
 }
 
-function describeReadFailure(error: unknown): PdfReadError {
+export async function extractPdfPages(
+  file: File,
+  pageIndices: number[],
+): Promise<{ blob: Blob; pages: number }> {
+  const { PDFDocument } = await import('pdf-lib')
+  let source
+
+  try {
+    source = await PDFDocument.load(await file.arrayBuffer(), {
+      updateMetadata: false,
+    })
+  } catch (error) {
+    throw new MergeInputError(file.name, describeMergeFailure(error))
+  }
+
+  const pageCount = source.getPageCount()
+  const pages = [...new Set(pageIndices)]
+    .filter(
+      (index) =>
+        Number.isInteger(index) && index >= 0 && index < pageCount,
+    )
+    .sort((a, b) => a - b)
+
+  if (pages.length === 0) {
+    throw new MergeInputError(file.name, 'No hay páginas que extraer.')
+  }
+
+  try {
+    const output = await PDFDocument.create()
+    const copied = await output.copyPages(source, pages)
+    copied.forEach((page) => output.addPage(page))
+    output.setProducer('ZeroPDF')
+    output.setCreator('ZeroPDF · extraer páginas')
+
+    const bytes = await output.save()
+    return {
+      blob: new Blob([bytes as BlobPart], { type: 'application/pdf' }),
+      pages: copied.length,
+    }
+  } catch (error) {
+    throw new MergeInputError(file.name, describeMergeFailure(error))
+  }
+}
+
+export async function imagesToPdf(
+  files: File[],
+  onStep?: (done: number, total: number) => void,
+): Promise<{ blob: Blob; pages: number }> {
+  if (files.length === 0) {
+    throw new ImageInputError('', 'No hay imágenes que convertir.')
+  }
+
+  const { PDFDocument } = await import('pdf-lib')
+  const output = await PDFDocument.create()
+
+  for (let index = 0; index < files.length; index += 1) {
+    const file = files[index]
+
+    try {
+      const bytes = await file.arrayBuffer()
+      const image = isPngFile(file)
+        ? await output.embedPng(bytes)
+        : await output.embedJpg(bytes)
+      const page = output.addPage([A4_WIDTH, A4_HEIGHT])
+      const scale = Math.min(
+        (A4_WIDTH - IMAGE_MARGIN * 2) / image.width,
+        (A4_HEIGHT - IMAGE_MARGIN * 2) / image.height,
+      )
+      const width = image.width * scale
+      const height = image.height * scale
+
+      page.drawImage(image, {
+        x: (A4_WIDTH - width) / 2,
+        y: (A4_HEIGHT - height) / 2,
+        width,
+        height,
+      })
+    } catch {
+      throw new ImageInputError(file.name, 'El archivo no es una imagen válida.')
+    }
+
+    onStep?.(index + 1, files.length)
+    await new Promise((resolve) => setTimeout(resolve, 0))
+  }
+
+  output.setProducer('ZeroPDF')
+  output.setCreator('ZeroPDF · imágenes a PDF')
+
+  const bytes = await output.save()
+  return {
+    blob: new Blob([bytes as BlobPart], { type: 'application/pdf' }),
+    pages: files.length,
+  }
+}
+
+export function pdfReadErrorMessage(error: unknown): string {
   const name =
     error && typeof error === 'object' && 'name' in error
       ? String((error as { name: unknown }).name)
       : ''
 
   if (name === 'PasswordException') {
-    return new PdfReadError('Protegido con contraseña')
+    return 'Protegido con contraseña'
   }
 
   if (name === 'InvalidPDFException') {
-    return new PdfReadError('No parece un PDF válido')
+    return 'No parece un PDF válido'
   }
 
-  return new PdfReadError('No se pudo leer el archivo')
+  return 'No se pudo leer el archivo'
 }
 
 function describeMergeFailure(error: unknown): string {

@@ -5,7 +5,6 @@ import {
   useState,
   type ChangeEvent,
   type DragEvent,
-  type ReactNode,
 } from 'react'
 import {
   buildOutputName,
@@ -15,6 +14,11 @@ import {
   formatPages,
   formatRemovedPages,
 } from '../lib/format'
+import {
+  acceptWithinLimits,
+  isPdfFile,
+} from '../lib/files'
+import { downloadBlob } from '../lib/download'
 import {
   MergeInputError,
   PdfReadError,
@@ -26,7 +30,6 @@ import {
 } from '../lib/pdf'
 import {
   ArrowRightIcon,
-  CheckIcon,
   ChevronDownIcon,
   ChevronLeftIcon,
   ChevronUpIcon,
@@ -37,9 +40,8 @@ import {
   PlusIcon,
   TrashIcon,
 } from './icons'
-
-const MAX_FILES = 100
-const MAX_TOTAL_BYTES = 200 * 1024 * 1024
+import { Notice } from './Notice'
+import { ToolSuccess } from './ToolSuccess'
 
 type ItemStatus = 'loading' | 'ready' | 'error'
 
@@ -70,8 +72,6 @@ type PreviewState = {
   itemId: string
   pageIndex: number
 }
-
-type NoticeTone = 'info' | 'error'
 
 function hasFiles(event: DragEvent): boolean {
   return Array.from(event.dataTransfer.types).includes('Files')
@@ -131,6 +131,7 @@ export function MergeTool() {
     !merging &&
     loadingCount === 0 &&
     brokenCount === 0
+  const locked = merging || loadingCount > 0
 
   const previewItem = preview
     ? items.find((item) => item.id === preview.itemId)
@@ -190,6 +191,12 @@ export function MergeTool() {
   useEffect(() => {
     itemsRef.current = items
   }, [items])
+
+  useEffect(() => {
+    return () => {
+      itemsRef.current = []
+    }
+  }, [])
 
   useEffect(() => {
     const resetDrag = () => {
@@ -255,36 +262,24 @@ export function MergeTool() {
   }, [preview, previousPreviewPage, nextPreviewPage, navigatePreview])
 
   const openPicker = useCallback(() => {
-    if (!merging) inputRef.current?.click()
-  }, [merging])
+    if (!locked && !result) inputRef.current?.click()
+  }, [locked, result])
 
   const addFiles = useCallback(
     (fileList: FileList | File[]) => {
-      if (merging) return
+      if (locked || result) return
 
       const incoming = Array.from(fileList)
       if (incoming.length === 0) return
 
-      let count = items.length
-      let bytes = items.reduce((sum, item) => sum + item.size, 0)
-      let skipped = 0
-      const accepted: File[] = []
-
-      for (const file of incoming) {
-        const looksLikePdf =
-          file.type === 'application/pdf' || /\.pdf$/i.test(file.name)
-        if (
-          !looksLikePdf ||
-          count >= MAX_FILES ||
-          bytes + file.size > MAX_TOTAL_BYTES
-        ) {
-          skipped += 1
-          continue
-        }
-        accepted.push(file)
-        count += 1
-        bytes += file.size
-      }
+      const pdfCandidates = incoming.filter(isPdfFile)
+      const notPdf = incoming.length - pdfCandidates.length
+      const { accepted, skipped: overLimit } = acceptWithinLimits(
+        pdfCandidates,
+        items.length,
+        items.reduce((sum, item) => sum + item.size, 0),
+      )
+      const skipped = notPdf + overLimit
 
       if (skipped > 0) {
         setNotice(
@@ -368,10 +363,11 @@ export function MergeTool() {
           })
       }
     },
-    [items, merging],
+    [items, locked, result],
   )
 
   const moveItem = useCallback((fromId: string, toId: string) => {
+    if (locked) return
     setItems((previous) => {
       const from = previous.findIndex((item) => item.id === fromId)
       const to = previous.findIndex((item) => item.id === toId)
@@ -382,9 +378,10 @@ export function MergeTool() {
       next.splice(to, 0, moved)
       return next
     })
-  }, [])
+  }, [locked])
 
   const moveBy = useCallback((index: number, offset: number) => {
+    if (locked) return
     setItems((previous) => {
       const target = index + offset
       if (target < 0 || target >= previous.length) return previous
@@ -393,19 +390,21 @@ export function MergeTool() {
       ;[next[index], next[target]] = [next[target], next[index]]
       return next
     })
-  }, [])
+  }, [locked])
 
   const removeItem = useCallback(
     (id: string) => {
+      if (locked) return
       setItems((previous) => previous.filter((item) => item.id !== id))
       setMergeError(null)
       if (preview?.itemId === id) closePreview()
     },
-    [preview, closePreview],
+    [locked, preview, closePreview],
   )
 
   const removePage = useCallback(
     (itemId: string, pageIndex: number) => {
+      if (locked) return
       setItems((previous) =>
         previous.flatMap((item) => {
           if (item.id !== itemId || !item.pages) return [item]
@@ -424,13 +423,14 @@ export function MergeTool() {
         closePreview()
       }
     },
-    [preview, closePreview],
+    [locked, preview, closePreview],
   )
 
   const removeBroken = useCallback(() => {
+    if (locked) return
     setItems((previous) => previous.filter((item) => item.status !== 'error'))
     setMergeError(null)
-  }, [])
+  }, [locked])
 
   const clearAll = useCallback(() => {
     setItems([])
@@ -477,17 +477,10 @@ export function MergeTool() {
         setProgress({ done, total })
       })
       const name = buildOutputName(sources[0].file.name)
-      const url = URL.createObjectURL(blob)
+      const url = downloadBlob(blob, name)
 
       setResult({ url, name, pages, size: blob.size })
       setItems([])
-
-      const link = document.createElement('a')
-      link.href = url
-      link.download = name
-      document.body.appendChild(link)
-      link.click()
-      link.remove()
     } catch (error) {
       if (error instanceof MergeInputError) {
         setMergeError(`No se pudo leer «${error.fileName}». ${error.reason}`)
@@ -502,14 +495,14 @@ export function MergeTool() {
   }
 
   const handleDragEnter = (event: DragEvent<HTMLElement>) => {
-    if (!hasFiles(event)) return
+    if (!hasFiles(event) || locked || result) return
     event.preventDefault()
     dragDepth.current += 1
     setIsOver(true)
   }
 
   const handleDragOver = (event: DragEvent<HTMLElement>) => {
-    if (!hasFiles(event)) return
+    if (!hasFiles(event) || locked || result) return
     event.preventDefault()
     event.dataTransfer.dropEffect = 'copy'
   }
@@ -521,7 +514,7 @@ export function MergeTool() {
   }
 
   const handleDrop = (event: DragEvent<HTMLElement>) => {
-    if (!hasFiles(event)) return
+    if (!hasFiles(event) || locked || result) return
     event.preventDefault()
     dragDepth.current = 0
     setIsOver(false)
@@ -580,39 +573,14 @@ export function MergeTool() {
           )}
 
           {result ? (
-            <div className="success" role="status">
-              <div className="success__badge">
-                <CheckIcon size={28} />
-              </div>
-              <h2>Listo. Tu PDF ya está unido.</h2>
-              <p className="success__summary">
-                {formatPages(result.pages)} · {formatBytes(result.size)}
-              </p>
-              <span className="success__file file-chip" title={result.name}>
-                <FileIcon size={15} />
-                <span>{result.name}</span>
-              </span>
-              <p className="success__text">
-                La descarga ha empezado sola. Si no aparece, pídela otra vez con
-                el botón de abajo.
-              </p>
-              <div className="success__actions">
-                <a
-                  className="btn btn--primary"
-                  href={result.url}
-                  download={result.name}
-                >
-                  Descargar PDF
-                </a>
-                <button
-                  className="btn btn--ghost"
-                  type="button"
-                  onClick={clearAll}
-                >
-                  Empezar con otros archivos
-                </button>
-              </div>
-            </div>
+            <ToolSuccess
+              title="Listo. Tu PDF ya está unido."
+              url={result.url}
+              fileName={result.name}
+              pages={result.pages}
+              size={result.size}
+              onReset={clearAll}
+            />
           ) : showEmptyState ? (
             <div className="empty">
               <div
@@ -682,7 +650,7 @@ export function MergeTool() {
                     className="btn btn--ghost btn--small"
                     type="button"
                     onClick={openPicker}
-                    disabled={merging}
+                    disabled={locked}
                   >
                     <PlusIcon size={15} />
                     Añadir
@@ -691,7 +659,7 @@ export function MergeTool() {
                     className="btn btn--quiet btn--small"
                     type="button"
                     onClick={clearAll}
-                    disabled={merging}
+                    disabled={locked}
                   >
                     Vaciar
                   </button>
@@ -739,7 +707,7 @@ export function MergeTool() {
                         if (
                           draggingId &&
                           draggingId !== item.id &&
-                          !merging
+                          !locked
                         ) {
                           event.preventDefault()
                           moveItem(draggingId, item.id)
@@ -749,9 +717,9 @@ export function MergeTool() {
                       <div className="doc__top">
                         <div
                           className="doc__drag"
-                          draggable={!merging}
+                          draggable={!locked}
                           onDragStart={(event) => {
-                            if (merging) {
+                            if (locked) {
                               event.preventDefault()
                               return
                             }
@@ -796,7 +764,7 @@ export function MergeTool() {
                             className="icon-btn"
                             type="button"
                             onClick={() => moveBy(index, -1)}
-                            disabled={merging || index === 0}
+                            disabled={locked || index === 0}
                             aria-label={`Mover ${item.file.name} hacia arriba`}
                             title="Mover hacia arriba"
                           >
@@ -806,7 +774,7 @@ export function MergeTool() {
                             className="icon-btn"
                             type="button"
                             onClick={() => moveBy(index, 1)}
-                            disabled={merging || index === items.length - 1}
+                            disabled={locked || index === items.length - 1}
                             aria-label={`Mover ${item.file.name} hacia abajo`}
                             title="Mover hacia abajo"
                           >
@@ -816,7 +784,7 @@ export function MergeTool() {
                             className="icon-btn icon-btn--danger"
                             type="button"
                             onClick={() => removeItem(item.id)}
-                            disabled={merging}
+                            disabled={locked}
                             aria-label={`Quitar ${item.file.name}`}
                             title="Quitar archivo"
                           >
@@ -842,7 +810,7 @@ export function MergeTool() {
                                   onClick={() =>
                                     openPreview(item.id, page.index)
                                   }
-                                  disabled={merging}
+                                  disabled={locked}
                                   aria-label={`Ver página ${page.index + 1} de ${item.file.name}`}
                                   title={`Ver página ${page.index + 1}`}
                                 >
@@ -879,7 +847,7 @@ export function MergeTool() {
                                     onClick={() =>
                                       removePage(item.id, page.index)
                                     }
-                                    disabled={merging}
+                                    disabled={locked}
                                     aria-label={`Quitar página ${page.index + 1} de ${item.file.name}`}
                                     title={`Quitar página ${page.index + 1}`}
                                   >
@@ -916,6 +884,7 @@ export function MergeTool() {
                         className="inline-link"
                         type="button"
                         onClick={removeBroken}
+                        disabled={locked}
                       >
                         {brokenCount === 1 ? 'Quítalo' : 'Quítalos'}
                       </button>{' '}
@@ -1049,6 +1018,7 @@ export function MergeTool() {
                 className="btn btn--ghost btn--small preview__remove"
                 type="button"
                 onClick={handleRemovePreviewPage}
+                disabled={locked}
               >
                 <TrashIcon size={15} />
                 Quitar esta página
@@ -1058,33 +1028,5 @@ export function MergeTool() {
         )}
       </dialog>
     </>
-  )
-}
-
-function Notice({
-  tone,
-  onClose,
-  children,
-}: {
-  tone: NoticeTone
-  onClose: () => void
-  children: ReactNode
-}) {
-  return (
-    <div
-      className={`notice notice--${tone}`}
-      role={tone === 'error' ? 'alert' : 'status'}
-    >
-      <InfoIcon />
-      <p>{children}</p>
-      <button
-        className="notice__close"
-        type="button"
-        onClick={onClose}
-        aria-label="Cerrar aviso"
-      >
-        <CloseIcon size={14} />
-      </button>
-    </div>
   )
 }

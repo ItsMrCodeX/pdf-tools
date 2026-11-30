@@ -1,18 +1,18 @@
 const steps = [
   {
     number: '01',
-    title: 'Suelta los archivos',
-    text: 'Arrastra tus PDF a la zona de arriba o búscalos en el equipo. Da igual si son dos o veinte.',
+    title: 'Elige una herramienta',
+    text: 'El hub reúne todo lo disponible. Abre la que necesites y vuelve cuando quieras.',
   },
   {
     number: '02',
-    title: 'Ordena a tu gusto',
-    text: 'Cambia el orden de los archivos con las flechas o arrastrando. Si sobra alguna página, quítala con la × de su miniatura.',
+    title: 'Suelta tus archivos',
+    text: 'Arrastra los archivos o elígelos desde el equipo. Antes de descargar, revisa y ajusta lo que haga falta.',
   },
   {
     number: '03',
-    title: 'Descarga el resultado',
-    text: 'Pulsa «Unir PDFs» y el archivo se descarga solo. Sin portadas añadidas ni marcas de agua.',
+    title: 'Descarga y listo',
+    text: 'El archivo se genera en el navegador y se descarga solo. Sin cuentas ni marcas de agua.',
   },
 ]
 

@@ -38,7 +38,7 @@ export function Brand({
   label?: string
 }) {
   return (
-    <a className={`brand ${className}`.trim()} href="#top" aria-label={label}>
+    <a className={`brand ${className}`.trim()} href="#/" aria-label={label}>
       <LogoMark className="brand__mark" />
       <span className="brand__word">
         Zero<span className="brand__suffix">PDF</span>

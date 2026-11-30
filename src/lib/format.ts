@@ -34,13 +34,23 @@ export function formatRemovedPages(count: number): string {
 }
 
 export function buildOutputName(firstFileName: string): string {
-  const base = firstFileName
-    .replace(/\.pdf$/i, '')
+  return buildName(firstFileName, 'unido')
+}
+
+export function buildExtractedName(sourceFileName: string): string {
+  return buildName(sourceFileName, 'paginas')
+}
+
+export const IMAGES_OUTPUT_NAME = 'imagenes.pdf'
+
+function buildName(sourceFileName: string, suffix: string): string {
+  const base = sourceFileName
+    .replace(/\.[^.]+$/, '')
     .replace(/[\\/:*?"<>|]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, 64)
     .trim()
 
-  return `${base || 'documento'}-unido.pdf`
+  return `${base || 'documento'}-${suffix}.pdf`
 }

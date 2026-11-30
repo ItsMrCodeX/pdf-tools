@@ -1,33 +1,33 @@
 const questions = [
   {
-    question: '¿Cuántos PDF puedo unir de una vez?',
+    question: '¿ZeroPDF es gratis?',
     answer:
-      'Hasta 100 archivos y 200 MB en total por tanda. Si necesitas más, une un primer grupo, guarda el resultado y úsalo como primer archivo de la siguiente. Funciona igual de bien.',
+      'Sí. Las tres herramientas son gratis y no piden cuenta. Tampoco añaden marcas de agua.',
   },
   {
-    question: '¿Puedo cambiar el orden de los archivos?',
+    question: '¿Qué herramientas hay ahora?',
     answer:
-      'Sí. Arrastra cada tarjeta o usa las flechas de la derecha. El orden de la lista se respeta al unir: el primero de arriba será la primera página del documento final.',
-  },
-  {
-    question: '¿Puedo quitar una página concreta?',
-    answer:
-      'Sí. Pulsa una miniatura para verla en grande y quítala desde ahí, o usa la × de la propia miniatura. El resto se une en el mismo orden. Si quitas todas las páginas de un archivo, el archivo desaparece de la lista.',
-  },
-  {
-    question: '¿El PDF pierde calidad al unirlo?',
-    answer:
-      'No. Las páginas se copian tal cual, sin recomprimir imágenes ni tocar la resolución. Lo que entra es lo que sale, solo que en un único archivo.',
-  },
-  {
-    question: '¿Qué pasa con los PDF protegidos con contraseña?',
-    answer:
-      'No se pueden abrir tal cual. Quita la protección desde la aplicación con la que los creaste, guarda una copia sin contraseña y vuelve a arrastrarla aquí.',
+      'Unir PDF, Extraer páginas e Imágenes a PDF. La portada muestra las que están disponibles; las que lleguen después aparecerán ahí.',
   },
   {
     question: '¿Los archivos se suben a algún sitio?',
     answer:
-      'No. Todo el trabajo ocurre en tu navegador: los documentos no viajan a un servidor ni se guardan en él. Cuando cierras la pestaña, se acaba la historia.',
+      'No. Se procesan en el navegador y no viajan a un servidor. Al cerrar la pestaña, desaparecen.',
+  },
+  {
+    question: '¿Qué límites tienen?',
+    answer:
+      'Unir PDF e Imágenes a PDF aceptan hasta 100 archivos y 200 MB por tanda. Extraer páginas trabaja con un PDF de hasta 200 MB.',
+  },
+  {
+    question: '¿Puedo ordenar o quitar contenido?',
+    answer:
+      'En Unir PDF puedes ordenar archivos, abrir la vista previa de una página y quitar las que sobren. En Extraer páginas eliges cuáles se quedan. En Imágenes a PDF puedes reordenar y quitar fotos antes de crear el documento.',
+  },
+  {
+    question: '¿Qué pasa con los PDF protegidos?',
+    answer:
+      'No se pueden abrir tal cual. Quita la contraseña desde el programa con el que los creaste y vuelve a intentarlo.',
   },
 ]
 
@@ -41,10 +41,12 @@ export function Faq() {
               <span className="eyebrow__mark" aria-hidden="true" />
               Preguntas
             </p>
-            <h2 id="faq-title">Lo que casi todos preguntan.</h2>
+            <h2 id="faq-title" tabIndex={-1}>
+              Lo que casi todos preguntan.
+            </h2>
             <p>
-              Si algo no encaja, suele estar aquí. Y si no, prueba con dos
-              archivos: se entiende en un momento.
+              Si algo no encaja, suele estar aquí. Y si no, abre una herramienta
+              y pruébala: se entiende en un momento.
             </p>
           </div>
 
