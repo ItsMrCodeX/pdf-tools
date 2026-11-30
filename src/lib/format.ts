@@ -24,6 +24,15 @@ export function formatFiles(count: number): string {
   return `${integerFormatter.format(count)} ${count === 1 ? 'archivo' : 'archivos'}`
 }
 
+export function formatPageSelection(kept: number, total: number): string {
+  if (kept === total) return formatPages(total)
+  return `${integerFormatter.format(kept)} de ${formatPages(total)}`
+}
+
+export function formatRemovedPages(count: number): string {
+  return `${integerFormatter.format(count)} ${count === 1 ? 'quitada' : 'quitadas'}`
+}
+
 export function buildOutputName(firstFileName: string): string {
   const base = firstFileName
     .replace(/\.pdf$/i, '')

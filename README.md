@@ -7,15 +7,16 @@ Es la primera pieza de una caja de herramientas más grande. De momento, solo ha
 ## Qué hace
 
 - Acepta archivos arrastrados o elegidos desde el equipo.
-- Muestra la primera página, el número de páginas y el peso de cada PDF.
+- Muestra una miniatura de cada página y una vista previa ampliada al pulsarla.
 - Permite reordenar arrastrando las tarjetas o con las flechas.
+- Deja quitar páginas concretas antes de unir.
 - Une los documentos y lanza la descarga automáticamente.
 - Avisa si un archivo no es un PDF válido o si está protegido con contraseña.
 - Admite hasta 100 archivos y 200 MB por tanda.
 
 ## Cómo funciona
 
-Todo ocurre en el navegador. [pdf.js](https://mozilla.github.io/pdf.js/) se encarga de leer la primera página para las miniaturas y de contar las páginas. [pdf-lib](https://pdf-lib.js.org/) copia las páginas en un documento nuevo y genera el archivo final.
+Todo ocurre en el navegador. [pdf.js](https://mozilla.github.io/pdf.js/) se encarga de leer los documentos, contar las páginas y generar las miniaturas. [pdf-lib](https://pdf-lib.js.org/) copia solo las páginas elegidas en un documento nuevo y genera el archivo final.
 
 No hay backend ni base de datos. Los documentos no salen del equipo.
 
@@ -44,7 +45,7 @@ src/
     icons.tsx        iconos y la ilustración del área de carga
     ...
   lib/
-    pdf.ts           lectura de PDF, miniaturas y unión
+    pdf.ts           lectura de PDF, miniaturas, vista previa y unión
     format.ts        formato de tamaños, páginas y nombres
   index.css          sistema visual completo
 ```
@@ -52,5 +53,7 @@ src/
 ## Detalles
 
 - Las librerías de PDF se cargan bajo demanda, así que la primera visita no arrastra todo su peso.
+- Las miniaturas se generan en segundo plano. Puedes empezar a unir sin esperar a que terminen todas.
+- La vista previa se renderiza a mayor tamaño al abrir una página, y se pide de nuevo al cambiar de página.
 - La interfaz está en español y no usa dependencias de componentes.
 - El estilo vive en un único archivo CSS con variables para color, tipografía y sombras.

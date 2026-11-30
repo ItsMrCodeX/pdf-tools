@@ -10,6 +10,11 @@ const questions = [
       'Sí. Arrastra cada tarjeta o usa las flechas de la derecha. El orden de la lista se respeta al unir: el primero de arriba será la primera página del documento final.',
   },
   {
+    question: '¿Puedo quitar una página concreta?',
+    answer:
+      'Sí. Pulsa una miniatura para verla en grande y quítala desde ahí, o usa la × de la propia miniatura. El resto se une en el mismo orden. Si quitas todas las páginas de un archivo, el archivo desaparece de la lista.',
+  },
+  {
     question: '¿El PDF pierde calidad al unirlo?',
     answer:
       'No. Las páginas se copian tal cual, sin recomprimir imágenes ni tocar la resolución. Lo que entra es lo que sale, solo que en un único archivo.',

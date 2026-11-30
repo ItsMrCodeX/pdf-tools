@@ -4,7 +4,7 @@ import { MergeTool } from './MergeTool'
 const claims = [
   'Gratis y sin cuenta',
   'Sin marcas de agua',
-  'Hasta 100 archivos',
+  'Quita páginas sueltas',
 ]
 
 export function Hero() {
@@ -22,8 +22,8 @@ export function Hero() {
             <em>en un solo archivo.</em>
           </h1>
           <p className="hero__lede">
-            Arrastra los archivos, ponlos en el orden que quieras y descarga el
-            resultado. Tarda menos que explicarlo.
+            Arrastra los archivos, ponlos en orden y quita las páginas que
+            sobren. Tarda menos que explicarlo.
           </p>
           <ul className="hero__claims">
             {claims.map((claim) => (

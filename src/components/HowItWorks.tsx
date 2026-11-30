@@ -6,8 +6,8 @@ const steps = [
   },
   {
     number: '02',
-    title: 'Ponlos en orden',
-    text: 'Cambia el orden con las flechas o arrastrando las tarjetas. El primero de la lista será la primera página.',
+    title: 'Ordena a tu gusto',
+    text: 'Cambia el orden de los archivos con las flechas o arrastrando. Si sobra alguna página, quítala con la × de su miniatura.',
   },
   {
     number: '03',

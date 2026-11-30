@@ -1,9 +1,9 @@
 import type { PDFDocumentProxy } from 'pdfjs-dist'
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 
-export type PdfProbe = {
-  pages: number
-  thumb: string | null
+export type MergeSource = {
+  file: File
+  pages: number[]
 }
 
 export class PdfReadError extends Error {
@@ -28,6 +28,7 @@ export class MergeInputError extends Error {
 type PdfjsModule = typeof import('pdfjs-dist')
 
 let pdfjsLoader: Promise<PdfjsModule> | undefined
+let thumbnailQueue: Promise<void> = Promise.resolve()
 
 function loadPdfjs(): Promise<PdfjsModule> {
   if (!pdfjsLoader) {
@@ -39,35 +40,113 @@ function loadPdfjs(): Promise<PdfjsModule> {
   return pdfjsLoader
 }
 
-export async function probePdf(file: File): Promise<PdfProbe> {
+async function openDocument(file: File) {
   const pdfjs = await loadPdfjs()
   const data = new Uint8Array(await file.arrayBuffer())
   const task = pdfjs.getDocument({ data })
 
   try {
     const doc = await task.promise
-    let thumb: string | null = null
-    try {
-      thumb = await renderFirstPage(doc)
-    } catch {
-      thumb = null
-    }
-    return { pages: doc.numPages, thumb }
+    return { doc, task }
   } catch (error) {
-    throw describeReadFailure(error)
-  } finally {
     await task.destroy().catch(() => undefined)
+    throw error
   }
 }
 
-async function renderFirstPage(doc: PDFDocumentProxy): Promise<string | null> {
-  const page = await doc.getPage(1)
+export async function readPdfInfo(file: File): Promise<number> {
+  let task: Awaited<ReturnType<typeof openDocument>>['task'] | undefined
+
+  try {
+    const opened = await openDocument(file)
+    task = opened.task
+    if (opened.doc.numPages < 1) {
+      throw new PdfReadError('El documento no tiene páginas')
+    }
+    return opened.doc.numPages
+  } catch (error) {
+    if (error instanceof PdfReadError) throw error
+    throw describeReadFailure(error)
+  } finally {
+    await task?.destroy().catch(() => undefined)
+  }
+}
+
+export function renderPdfThumbnails(
+  file: File,
+  onThumbnail: (pageIndex: number, thumbnail: string | null) => void,
+  isCancelled?: () => boolean,
+): Promise<void> {
+  const run = async () => {
+    if (isCancelled?.()) return
+
+    let task: Awaited<ReturnType<typeof openDocument>>['task'] | undefined
+
+    try {
+      const opened = await openDocument(file)
+      task = opened.task
+      const { doc } = opened
+
+      for (let index = 0; index < doc.numPages; index += 1) {
+        if (isCancelled?.()) return
+
+        let thumbnail: string | null = null
+        try {
+          thumbnail = await renderPage(doc, index + 1, 160, 220)
+        } catch {
+          thumbnail = null
+        }
+
+        if (isCancelled?.()) return
+        onThumbnail(index, thumbnail)
+
+        if (index % 2 === 1) {
+          await new Promise((resolve) => setTimeout(resolve, 0))
+        }
+      }
+    } catch {
+      // The page count is already known. If previews fail, the merge can go on.
+    } finally {
+      await task?.destroy().catch(() => undefined)
+    }
+  }
+
+  const queued = thumbnailQueue.then(run, run)
+  thumbnailQueue = queued.catch(() => undefined)
+  return thumbnailQueue
+}
+
+export async function renderPagePreview(
+  file: File,
+  pageIndex: number,
+): Promise<string> {
+  let task: Awaited<ReturnType<typeof openDocument>>['task'] | undefined
+
+  try {
+    const opened = await openDocument(file)
+    task = opened.task
+    return await renderPage(opened.doc, pageIndex + 1, 900, 1200, 0.88)
+  } finally {
+    await task?.destroy().catch(() => undefined)
+  }
+}
+
+async function renderPage(
+  doc: PDFDocumentProxy,
+  pageNumber: number,
+  maxWidth: number,
+  maxHeight: number,
+  quality = 0.8,
+): Promise<string> {
+  const page = await doc.getPage(pageNumber)
 
   try {
     const base = page.getViewport({ scale: 1 })
-    if (!base.width || !base.height) return null
+    if (!base.width || !base.height) {
+      throw new Error('La página no tiene dimensiones')
+    }
 
-    const scale = Math.min(180 / base.width, 240 / base.height, 2)
+    const scale = Math.min(maxWidth / base.width, maxHeight / base.height, 2)
     const viewport = page.getViewport({ scale })
     const canvas = document.createElement('canvas')
     canvas.width = Math.max(1, Math.round(viewport.width))
@@ -79,35 +158,35 @@ async function renderFirstPage(doc: PDFDocumentProxy): Promise<string | null> {
       background: '#ffffff',
     }).promise
 
-    return canvas.toDataURL('image/jpeg', 0.82)
+    return canvas.toDataURL('image/jpeg', quality)
   } finally {
     page.cleanup()
   }
 }
 
 export async function mergePdfs(
-  files: File[],
+  sources: MergeSource[],
   onStep?: (done: number, total: number) => void,
 ): Promise<{ blob: Blob; pages: number }> {
   const { PDFDocument } = await import('pdf-lib')
   const output = await PDFDocument.create()
   let totalPages = 0
 
-  for (let index = 0; index < files.length; index += 1) {
-    const file = files[index]
+  for (let index = 0; index < sources.length; index += 1) {
+    const source = sources[index]
 
     try {
-      const source = await PDFDocument.load(await file.arrayBuffer(), {
+      const document = await PDFDocument.load(await source.file.arrayBuffer(), {
         updateMetadata: false,
       })
-      const copied = await output.copyPages(source, source.getPageIndices())
+      const copied = await output.copyPages(document, source.pages)
       copied.forEach((page) => output.addPage(page))
       totalPages += copied.length
     } catch (error) {
-      throw new MergeInputError(file.name, describeMergeFailure(error))
+      throw new MergeInputError(source.file.name, describeMergeFailure(error))
     }
 
-    onStep?.(index + 1, files.length)
+    onStep?.(index + 1, sources.length)
     await new Promise((resolve) => setTimeout(resolve, 0))
   }
 
