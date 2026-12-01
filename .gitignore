@@ -27,3 +27,9 @@ dist-ssr
 specs/
 docs/constitution.md
 AGENTS.md
+
+# Escritorio Windows
+desktop/bin/
+desktop/obj/
+desktop/wwwroot.zip
+release/

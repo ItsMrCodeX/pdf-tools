@@ -44,6 +44,33 @@ La suite de tests:
 npm test
 ```
 
+## Ejecutable de Windows
+
+La app se puede empaquetar como un único `.exe` autocontenido. Al abrirlo arranca un servidor local, abre el navegador por defecto y se queda en la bandeja del sistema. No muestra consola.
+
+Hace falta el SDK de .NET 10 además de Node.
+
+```bash
+npm run package:win
+```
+
+El resultado queda en `release/win-x64/ZeroPDF.exe`. Para ARM64:
+
+```bash
+npm run package:win:arm64
+```
+
+El ejecutable incluye el build de la web, las fuentes y el worker de PDF.js. No necesita .NET instalado en el equipo de destino. El paquete generado no se sube al repo; `release/` y `desktop/wwwroot.zip` están ignorados.
+
+Opciones útiles para pruebas:
+
+```bash
+ZeroPDF.exe --no-browser
+ZeroPDF.exe --no-browser --port 4181
+```
+
+La bandeja permite abrir la página, copiar la dirección y salir. El servidor escucha solo en `127.0.0.1` y elige un puerto libre si no se indica otro. Esta versión del lanzador es para Windows; macOS y Linux necesitarían otra integración de bandeja.
+
 ## Rutas
 
 - `#/`: hub de herramientas.
@@ -56,6 +83,9 @@ El fragmento permite abrir y recargar cada herramienta en un alojamiento estáti
 ## Estructura
 
 ```
+desktop/             lanzador Windows: servidor local, bandeja y recursos
+scripts/             empaquetado del ejecutable
+public/fonts/        Instrument Sans y Instrument Serif locales
 src/
   pages/             portada y página de cada herramienta
   components/        cabecera, hub y herramientas
@@ -70,5 +100,6 @@ src/
 - Las librerías de PDF se cargan bajo demanda, así que la primera visita no arrastra todo su peso.
 - Las miniaturas se generan en segundo plano. En Extraer puedes marcar y descargar sin esperar a que terminen todas.
 - La vista previa de Unir se renderiza a mayor tamaño al abrir una página.
+- Las fuentes viven en el proyecto, así que la app no depende de Google Fonts y funciona sin conexión.
 - La interfaz está en español y no usa dependencias de componentes.
 - El estilo vive en un único archivo CSS con variables para color, tipografía y sombras.
